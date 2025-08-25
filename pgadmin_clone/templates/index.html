@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PgAdmin Clone</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 25%;
+            background-color: #f3f3f3;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #ccc;
+        }
+        .main {
+            flex: 1;
+            padding: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+        }
+        table, th, td {
+            border: 1px solid #aaa;
+            border-collapse: collapse;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sol Panel -->
+        <div class="sidebar">
+        <h3>Veritabanları</h3>
+        <ul>
+            <li>SQLite (db.sqlite3)
+            <ul>
+                {% for t in table_list %}
+                <li>
+                    <!-- tabloya tıklayınca aynı sayfayı ?table=t ile aç -->
+                    <a href="?table={{ t }}">{{ t }}</a>
+                </li>
+                {% empty %}
+                <li><em>Tablo yok</em></li>
+                {% endfor %}
+            </ul>
+            </li>
+        </ul>
+
+        {% if selected_table %}
+            <hr>
+            <h4>{{ selected_table }} kolonları</h4>
+            <ul>
+            {% for c in selected_table_columns %}
+                <li>
+                {{ c.name }} <small>({{ c.type }}{% if c.pk %}, PK{% endif %})</small>
+                </li>
+            {% empty %}
+                <li><em>Kolon bulunamadı</em></li>
+            {% endfor %}
+            </ul>
+
+            <!-- Editöre hazır sorgu doldur butonu -->
+            <button type="button" onclick="
+            const ta = document.querySelector('textarea[name=sql_query]');
+            if (ta) { ta.value = 'SELECT * FROM {{ selected_table }} LIMIT 100;'; }
+            ">
+            Bu tabloyu sorgula (LIMIT 100)
+            </button>
+        {% endif %}
+        </div>
+
+
+        <!-- Sağ Panel -->
+        <div class="main">
+            <h3>Sorgu Çalıştır</h3>
+            <form method="POST">
+                {% csrf_token %}
+                <textarea name="sql_query" placeholder="SELECT * FROM customers;"></textarea><br><br>
+                <button type="submit">Sorguyu Çalıştır</button>
+            </form>
+
+            <hr>
+
+            {% if error %}
+                <p style="color:red;">Hata: {{ error }}</p>
+            {% endif %}
+
+            {% if result %}
+                <h4>Sonuçlar:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            {% for col in columns %}
+                                <th>{{ col }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in result %}
+                            <tr>
+                                {% for cell in row %}
+                                    <td>{{ cell }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
